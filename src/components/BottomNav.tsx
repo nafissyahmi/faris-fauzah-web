@@ -11,7 +11,7 @@ type Variant = 'light' | 'dark' | 'compact';
 
 /**
  * Floating pill navigation.
- * - light: guest pages; the active page expands with its label (on the wall, "Share a Moment" expands).
+ * - light: guest pages; the active page expands with its label. The + button sits in the middle and opens the photo picker.
  * - dark: admin vault.
  * - compact: centered icon-only bar (upload progress / success screens).
  */
@@ -23,7 +23,7 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
   const iconBtn = `w-10 h-10 narrow:w-9 narrow:h-9 shrink-0 rounded-full flex items-center justify-center border active:scale-95 transition-all duration-state-change ${
     dark ? 'bg-white/10 text-primary border-primary/25 hover:bg-white/20' : 'bg-surface-subtle text-on-surface border-outline hover:bg-matcha-mist'
   }`;
-  const expanded = `flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[42px] narrow:min-h-[38px] px-4 narrow:px-2.5 py-2 rounded-full font-label font-bold text-label-sm shadow-sm whitespace-nowrap transition-all duration-state-change ${
+  const expanded = `flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[42px] narrow:min-h-[38px] px-3 narrow:px-2 py-2 rounded-full [&>*:first-child]:shrink-0 [@media(max-width:389px)]:[&>*:first-child]:hidden [&>span:last-child]:truncate font-label font-bold text-label-sm shadow-sm whitespace-nowrap transition-all duration-state-change ${
     dark ? 'bg-primary text-on-primary' : 'bg-secondary text-on-secondary hover:bg-on-primary active:scale-[0.98]'
   }`;
 
@@ -42,17 +42,30 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
   const detailsIcon = <Icon name="event" className="text-[18px]" />;
   const qrIcon = <Icon name="qr_code_2" className="text-[18px]" />;
   const adminIcon = <Icon name="lock" className="text-[18px]" />;
-  const addIcon = <Icon name="add" className="text-[20px]" />;
+  const addIcon = <Icon name="add" className="text-[22px]" />;
+  // Centre + button: opens the phone's own chooser (take a photo or pick from the photo library).
+  const plus = (id?: string) => (
+    <button
+      id={id}
+      type="button"
+      aria-label={t.shareMoment}
+      title={t.shareMoment}
+      onClick={share}
+      className={`w-11 h-11 narrow:w-10 narrow:h-10 shrink-0 rounded-full flex items-center justify-center border-2 shadow-sm active:scale-95 transition-all duration-state-change ${
+        dark ? 'bg-primary/15 text-primary border-primary/60 hover:bg-primary/25' : 'bg-surface text-secondary border-secondary hover:bg-matcha-mist'
+      }`}
+    >
+      {addIcon}
+    </button>
+  );
 
   if (variant === 'compact') {
     return (
       <div className="fixed bottom-safe left-1/2 -translate-x-1/2 z-40 print-hidden">
         <nav aria-label="Primary bottom navigation" className="inline-flex items-center justify-center gap-2 p-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-outline shadow-lg">
           {link('wall', t.navWallLong, wallIcon)}
-          <button type="button" aria-label={t.shareMoment} title={t.shareMoment} onClick={share} className={iconBtn}>
-            {addIcon}
-          </button>
           {link('details', t.navDetailsLong, detailsIcon)}
+          {plus()}
           {link('qr', t.navQrLong, qrIcon)}
           {link('admin', t.navAdmin, adminIcon, 'text-muted hover:text-on-surface')}
         </nav>
@@ -68,26 +81,24 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
           dark ? 'bg-on-primary/90 border-primary/40 shadow-xl' : 'bg-surface/90 border-outline shadow-lg'
         }`}
       >
-        {active === 'wall' ? (
-          <Link href="/" aria-label={t.navWallLong} aria-current="page" className="w-10 h-10 narrow:w-9 narrow:h-9 shrink-0 rounded-full bg-matcha-mist text-secondary flex items-center justify-center border border-outline-burgundy">
-            {wallIcon}
-          </Link>
-        ) : (
-          link('wall', t.navWallLong, wallIcon)
-        )}
-
-        {active === 'wall' ? (
-          <button id="wall-share-btn" type="button" onClick={share} className={`${expanded} gap-1 px-3.5`}>
-            {addIcon}
-            <span className="narrow:hidden">{t.shareMoment}</span>
-            <span className="hidden narrow:inline">{t.shareShort}</span>
-          </button>
-        ) : (
-          <button type="button" aria-label={t.shareMoment} title={t.shareMoment} onClick={share} className={iconBtn}>
-            {addIcon}
-          </button>
-        )}
-
+        {/* Two equal halves keep the + button exactly in the middle on every page. */}
+        <div className="flex-1 basis-0 min-w-0 flex items-center justify-evenly gap-1.5 narrow:gap-1">
+          {active === 'wall' ? (
+            <Link
+              href="/"
+              aria-current="page"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={expanded}
+            >
+              {wallIcon}
+              <span>{t.navWall}</span>
+            </Link>
+          ) : (
+            link('wall', t.navWallLong, wallIcon)
+          )}
         {active === 'details' ? (
           <Link href="/details" aria-current="page" className={expanded}>
             {detailsIcon}
@@ -96,6 +107,11 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
         ) : (
           link('details', t.navDetailsLong, detailsIcon, '', 'nav-details-btn')
         )}
+        </div>
+
+        {plus('wall-share-btn')}
+
+        <div className="flex-1 basis-0 min-w-0 flex items-center justify-evenly gap-1.5 narrow:gap-1">
 
         {active === 'qr' ? (
           <Link href="/qr" aria-current="page" className={expanded}>
@@ -114,6 +130,7 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
         ) : (
           link('admin', t.navAdmin, adminIcon, dark ? '' : 'text-muted hover:text-on-surface')
         )}
+        </div>
       </nav>
     </div>
   );
