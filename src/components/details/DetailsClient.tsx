@@ -161,7 +161,7 @@ export function DetailsClient() {
           <p className="text-body-md text-muted max-w-xs mx-auto text-balance">{t.wantThisBody}</p>
           <div className="pt-1">
             <a
-              href={wedding.whatsappUrl}
+              href={`${wedding.whatsappUrl}?text=${encodeURIComponent(wedding.whatsappMessage)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full max-w-[268px] min-h-12 px-6 py-3 rounded-full bg-secondary text-on-secondary font-label font-bold text-label-md inline-flex items-center justify-center gap-2 shadow-sm hover:bg-on-primary active:scale-[0.98] transition-all duration-state-change"
