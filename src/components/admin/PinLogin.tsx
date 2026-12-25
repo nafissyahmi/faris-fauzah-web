@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLang } from '@/lib/i18n';
+import { BottomNav } from '../BottomNav';
 import { Icon } from '../Icon';
 import { LangToggle } from '../LangToggle';
 import { MonogramMenu } from '../MonogramMenu';
@@ -104,7 +105,7 @@ export function PinLogin() {
     'min-h-[54px] short:min-h-[46px] tiny:min-h-[42px] rounded-xl border border-primary/30 bg-white/10 text-white font-title text-title-md font-bold tabular-nums hover:bg-white/20 active:bg-primary active:text-on-primary transition-colors disabled:opacity-60';
 
   return (
-    <div className="min-h-dvh flex flex-col bg-secondary text-on-secondary max-w-md mx-auto relative overflow-x-hidden">
+    <div className="min-h-dvh flex flex-col bg-secondary text-on-secondary max-w-md mx-auto relative overflow-x-hidden pb-nav">
       <div aria-hidden="true" className="fixed inset-0 bg-secondary -z-10" />
       <div aria-hidden="true" className="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
 
@@ -168,6 +169,8 @@ export function PinLogin() {
           </span>
         </button>
       </main>
+
+      <BottomNav active="admin" variant="dark" />
 
       {/* Scrim + crimson toast */}
       <div
