@@ -31,13 +31,11 @@ function weddingDayMinutes(now: Date): { day: 'before' | 'on' | 'after'; minutes
   return { day: 'on', minutes };
 }
 
-/** "13:15" -> { time: "1:15", period: "PM" } in English, { time: "1.15", period: "petang" } in Malay. */
-function clock(hhmm: string, lang: 'en' | 'bm') {
+/** "13:15" -> { time: "1:15", period: "PM" }, the same in English and Malay. */
+function clock(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number);
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  const mm = String(m).padStart(2, '0');
-  if (lang === 'bm') return { time: `${h12}.${mm}`, period: h < 12 ? 'pagi' : h < 14 ? 'tgh hari' : h < 19 ? 'petang' : 'malam' };
-  return { time: `${h12}:${mm}`, period: h < 12 ? 'AM' : 'PM' };
+  return { time: `${h12}:${String(m).padStart(2, '0')}`, period: h < 12 ? 'AM' : 'PM' };
 }
 
 const toMin = (hhmm: string) => {
@@ -167,8 +165,8 @@ export function DetailsClient() {
                   className={`flex items-start gap-3 p-3 rounded-md bg-surface ${isNow ? 'border-2 border-secondary shadow-sm' : 'border border-outline'}`}
                 >
                   <div className={`w-12 shrink-0 pt-0.5 text-center leading-tight ${isNow ? 'text-secondary' : 'text-muted'}`}>
-                    <span className="block font-label text-label-sm font-bold tabular-nums">{clock(it.start, lang).time}</span>
-                    <span className="block font-label text-[10px] font-semibold">{clock(it.start, lang).period}</span>
+                    <span className="block font-label text-label-sm font-bold tabular-nums">{clock(it.start).time}</span>
+                    <span className="block font-label text-[10px] font-semibold">{clock(it.start).period}</span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
