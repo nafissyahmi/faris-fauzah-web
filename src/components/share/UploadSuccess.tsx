@@ -1,5 +1,7 @@
 'use client';
 
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { tagLabel, useLang } from '@/lib/i18n';
 import { Backdrop } from '../Backdrop';
 import { BottomNav } from '../BottomNav';
@@ -7,6 +9,9 @@ import { Icon } from '../Icon';
 import { LangToggle } from '../LangToggle';
 import { MonogramMenu } from '../MonogramMenu';
 import type { ShareResult } from './ShareProvider';
+
+/** Seconds before the guest is taken to the wall to see their post. */
+const REDIRECT_SECONDS = 5;
 
 const STACK = [
   '-rotate-[7deg] -translate-x-4 -translate-y-1.5',
@@ -18,10 +23,34 @@ export function UploadSuccess({ result, onDone }: { result: ShareResult; onDone:
   const previews = result.previews;
   const front = previews[0];
   const back = previews.slice(1, 3);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [left, setLeft] = useState(REDIRECT_SECONDS);
+  const gone = useRef(false);
+
+  const goToWall = useCallback(() => {
+    if (gone.current) return;
+    gone.current = true;
+    onDone();
+    if (pathname !== '/') router.push('/');
+    window.scrollTo({ top: 0 });
+  }, [onDone, pathname, router]);
+
+  useEffect(() => {
+    const started = Date.now();
+    const id = setInterval(() => {
+      const remaining = REDIRECT_SECONDS - Math.floor((Date.now() - started) / 1000);
+      if (remaining <= 0) {
+        clearInterval(id);
+        goToWall();
+      } else setLeft(remaining);
+    }, 250);
+    return () => clearInterval(id);
+  }, [goToWall]);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-surface anim-fade-in">
-      <div className="min-h-dvh flex flex-col bg-surface max-w-md mx-auto relative overflow-x-hidden pb-nav">
+      <div className="min-h-dvh flex flex-col bg-surface max-w-md mx-auto relative overflow-x-hidden pb-nav-toast">
         <Backdrop />
 
         <header className="relative z-30 px-page-x pt-md tiny:pt-sm flex items-center justify-between gap-sm">
@@ -64,6 +93,24 @@ export function UploadSuccess({ result, onDone }: { result: ShareResult; onDone:
             </footer>
           </blockquote>
         </main>
+
+        {/* Countdown notice: tap to go now. */}
+        <button
+          type="button"
+          onClick={goToWall}
+          className="fixed bottom-nav-clear left-1/2 -translate-x-1/2 z-[55] w-[calc(100%-2rem)] max-w-[320px] rounded-2xl bg-secondary text-on-secondary shadow-xl overflow-hidden text-left anim-fade-in"
+        >
+          <span className="flex items-center gap-2.5 px-4 py-2.5">
+            <Icon name="photo_library" className="text-[18px] shrink-0" />
+            <span className="flex-1 min-w-0 font-label text-label-sm font-bold leading-snug" aria-live="polite">
+              {t.redirectingIn(left)}
+            </span>
+            <span className="shrink-0 font-label text-[11px] font-bold underline opacity-90">{t.goNow}</span>
+          </span>
+          <span className="block h-1 w-full bg-white/15">
+            <span className="block h-full bg-primary anim-toast-countdown" style={{ animationDuration: `${REDIRECT_SECONDS}s` }} />
+          </span>
+        </button>
 
         <BottomNav variant="compact" onNavigate={onDone} />
       </div>
