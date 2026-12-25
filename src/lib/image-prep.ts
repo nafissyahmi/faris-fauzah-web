@@ -5,6 +5,9 @@ export type Aspect = 'portrait' | 'square';
 export type PreparedPhoto = {
   key: string;
   file: File;
+  /** What is saved for the ZIP: a 2560px high quality JPEG of the whole photo, or the untouched file when that is smaller or unreadable. */
+  original: Blob;
+  originalType: string;
   ext: string;
   /** Small preview (wall grid) and display copy (full-screen view). Null if this browser can't read the file. */
   thumb: Blob | null;
@@ -16,6 +19,8 @@ export type PreparedPhoto = {
 
 const THUMB_EDGE = 640;
 const DISPLAY_EDGE = 1600;
+// Kept copy for the ZIP: about 1 MB, so the free 1 GB of storage holds roughly 700 to 800 photos.
+const KEEP_EDGE = 2560;
 
 const MIME_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -53,13 +58,15 @@ async function decode(file: File): Promise<Source | null> {
   }
 }
 
-function render(src: Source, aspect: Aspect, maxEdge: number, quality: number): Promise<Blob | null> {
-  // Centre-crop to the chosen frame (4:5 or 1:1), then scale down.
-  const ratio = aspect === 'square' ? 1 : 4 / 5;
+function render(src: Source, aspect: Aspect | null, maxEdge: number, quality: number): Promise<Blob | null> {
+  // Centre crop to the chosen frame (4:5 or 1:1), then scale down. A null aspect keeps the whole photo.
   let sw = src.w;
   let sh = src.h;
-  if (sw / sh > ratio) sw = Math.round(sh * ratio);
-  else sh = Math.round(sw / ratio);
+  if (aspect) {
+    const ratio = aspect === 'square' ? 1 : 4 / 5;
+    if (sw / sh > ratio) sw = Math.round(sh * ratio);
+    else sh = Math.round(sw / ratio);
+  }
   const sx = Math.round((src.w - sw) / 2);
   const sy = Math.round((src.h - sh) / 2);
   const scale = Math.min(1, maxEdge / Math.max(sw, sh));
@@ -75,17 +82,23 @@ function render(src: Source, aspect: Aspect, maxEdge: number, quality: number): 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality));
 }
 
-/** Builds the small copies used on the wall. The original file is uploaded untouched for the ZIP. */
+/** Builds the wall copies and the 2560px copy kept for the ZIP. */
 export async function preparePhoto(file: File, aspect: Aspect, key: string): Promise<PreparedPhoto> {
-  const base: PreparedPhoto = { key, file, ext: extFor(file), thumb: null, display: null, width: null, height: null, previewUrl: null };
+  const base: PreparedPhoto = {
+    key, file, original: file, originalType: file.type || 'image/jpeg', ext: extFor(file),
+    thumb: null, display: null, width: null, height: null, previewUrl: null,
+  };
   const src = await decode(file);
   if (!src) return base;
   try {
     const thumb = await render(src, aspect, THUMB_EDGE, 0.82);
     const display = await render(src, aspect, DISPLAY_EDGE, 0.86);
     if (!thumb || !display) return base;
+    const keep = await render(src, null, KEEP_EDGE, 0.9);
+    const smaller = keep && keep.size < file.size;
     return {
       ...base,
+      ...(smaller ? { original: keep, originalType: 'image/jpeg', ext: 'jpg' } : {}),
       thumb,
       display,
       width: src.w,

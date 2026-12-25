@@ -183,7 +183,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
         const parts: { file: SignedFile; blob: Blob; type: string }[] = [];
         if (slot.thumb && p.thumb) parts.push({ file: slot.thumb, blob: p.thumb, type: 'image/jpeg' });
         if (slot.display && p.display) parts.push({ file: slot.display, blob: p.display, type: 'image/jpeg' });
-        parts.push({ file: slot.original, blob: p.file, type: p.file.type || 'image/jpeg' });
+        parts.push({ file: slot.original, blob: p.original, type: p.originalType });
         const total = parts.reduce((s, x) => s + x.blob.size, 0) || 1;
         let sent = 0;
         update(item.key, { status: 'uploading', progress: 0.04 });
@@ -227,8 +227,8 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
             derived: Boolean(i.prepared!.thumb && i.prepared!.display),
             width: i.prepared!.width,
             height: i.prepared!.height,
-            sizeBytes: i.file.size,
-            contentType: i.file.type,
+            sizeBytes: i.prepared!.original.size,
+            contentType: i.prepared!.originalType,
           })),
         }),
       });
