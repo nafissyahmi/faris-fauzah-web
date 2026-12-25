@@ -65,6 +65,8 @@ export const tagLabels: Record<(typeof standardTags)[number], Localized> = {
 
 export const limits = {
   photosPerPost: 10,
+  /** Digits in the Couple Vault PIN. ADMIN_PIN in Vercel must have exactly this many digits. */
+  adminPinLength: 8,
   nameMax: 60,
   wishMax: 120,
   tagMax: 20,
