@@ -1,6 +1,6 @@
 # Faris & Fauzah: Wedding Photo Wall
 
-Guests scan a QR code, take or pick photos, add their name and a wish, and the photos appear on a live wall. Nobody needs an app or an account. The couple can delete photos and download the full-size originals as a ZIP from a PIN-locked vault.
+Guests scan a QR code, take or pick photos, add their name and a wish, and the photos appear on a live wall. Nobody needs an app or an account. The couple can delete photos and download every photo as a ZIP (2560 px high quality copies) from a PIN-locked vault.
 
 **Stack:** Next.js 16 (App Router) + React 19 + TypeScript, Tailwind CSS 3, Supabase (Postgres, Storage, Realtime), hosted on Vercel.
 
@@ -65,13 +65,13 @@ Open <http://localhost:3000>. To try it from your phone on the same Wi-Fi, open 
 - Open `/qr` and print it (the Print button hides the menu bars), or show it on a screen. Put one on each table.
 - Test once end to end: scan the QR with a phone, post a photo, check it appears on the wall, delete it in `/admin`.
 - The couple opens `/admin` and enters the PIN. After 5 wrong tries the PIN is locked for 15 minutes for that network. The login stays valid for 12 hours.
-- After the wedding: in `/admin`, tap any photo, then **Select All** → **Download all photos (ZIP)**. The ZIP contains the untouched full-size originals.
+- After the wedding: in `/admin`, tap any photo, then **Select All** → **Download all photos (ZIP)**. The ZIP contains a 2560 px high quality copy of each whole photo (uncropped, about 1 MB each). Photos the phone could not read, or that were already smaller, are kept as uploaded.
 
 ---
 
 ## ⚠️ Things to check before the wedding
 
-1. **Supabase plan.** The free plan includes **1 GB storage and 5 GB bandwidth per month**. Full-size phone photos are 3–8 MB each, so a few hundred guests can fill 1 GB in an evening, and everyone loading the wall uses bandwidth. The wall shows small resized copies, which helps, but **upgrading to Supabase Pro ($25/month) for the wedding month is strongly recommended**. You can downgrade afterwards. Free projects also pause after a week with no activity.
+1. **Supabase plan.** The free plan includes **1 GB storage and 5 GB bandwidth per month**. Each photo uses about 1.5 MB in total (ZIP copy, wall copy and thumbnail), so 1 GB holds roughly 700 photos, and everyone loading the wall uses bandwidth. The wall shows small resized copies, which helps, but **upgrading to Supabase Pro ($25/month) for the wedding month is strongly recommended**. You can downgrade afterwards. Free projects also pause after a week with no activity.
 2. **Placeholder content (TODO in `src/config/wedding.ts`):**
    - The **timeline** (10:00 Akad Nikah, 12:30 Majlis Bersanding, 14:00 Cake & Toasts) is a placeholder. Replace it with the real programme.
    - The **WhatsApp number** on the Details page (`wa.me/60123456789`) is a placeholder.
@@ -89,6 +89,6 @@ npm run build      # production build (what Vercel runs)
 
 ## How it works (short)
 
-- **Uploads:** the phone resizes each photo into a wall copy (1600 px) and a thumbnail (640 px), then uploads those and the untouched original straight to Supabase Storage using one-time signed URLs. This avoids Vercel's 4.5 MB request limit. The post is then saved in one database transaction.
+- **Uploads:** the phone resizes each photo into a wall copy (1600 px) and a thumbnail (640 px), plus a 2560 px uncropped copy for the ZIP, then uploads them straight to Supabase Storage using one-time signed URLs. This avoids Vercel's 4.5 MB request limit. The post is then saved in one database transaction.
 - **Live updates:** Supabase Realtime pushes new posts to every open wall, with a 30-second refresh as a backup.
 - **Security:** guests can only read posts. Writes go through the server with the private service key. The admin PIN and session secret exist only on the server, and the PIN is compared in constant time. Admin cookies are httpOnly and signed.
