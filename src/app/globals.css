@@ -127,7 +127,18 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
+/* LIVE badge on the timeline: a short wiggle every few seconds. */
+@keyframes liveShake {
+  0%, 78%, 100% { transform: rotate(0deg) scale(1); }
+  82% { transform: rotate(-7deg) scale(1.06); }
+  86% { transform: rotate(6deg) scale(1.06); }
+  90% { transform: rotate(-4deg) scale(1.04); }
+  94% { transform: rotate(3deg) scale(1.02); }
+}
+.anim-live-shake { animation: liveShake 2.6s ease-in-out infinite; transform-origin: center; }
+
 @media (prefers-reduced-motion: reduce) {
+  .anim-live-shake,
   .anim-shimmer-sparkle, .anim-queue-sweep, .anim-pin-shake, .anim-sheet-up, .anim-fade-in, .anim-card-in {
     animation: none !important;
   }
