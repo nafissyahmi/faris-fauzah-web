@@ -38,7 +38,7 @@ Open `.env.local` in your editor and fill it in yourself:
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret key |
-| `ADMIN_PIN` | The couple's 4-digit PIN, e.g. `2612` |
+| `ADMIN_PIN` | The couple's 8-digit PIN, e.g. `26122026` (must be exactly 8 digits) |
 | `ADMIN_SESSION_SECRET` | Any long random text. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `NEXT_PUBLIC_SITE_URL` | Your real web address (see step 4). Leave it blank locally and the QR uses the current address. |
 

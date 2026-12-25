@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { limits } from '@/config/wedding';
 import { useLang } from '@/lib/i18n';
 import { BottomNav } from '../BottomNav';
 import { Icon } from '../Icon';
@@ -9,7 +10,7 @@ import { LangToggle } from '../LangToggle';
 import { MonogramMenu } from '../MonogramMenu';
 
 type Err = null | 'wrong' | 'locked' | 'error' | 'setup';
-const PIN_LEN = 4;
+const PIN_LEN = limits.adminPinLength;
 
 export function PinLogin() {
   const { t } = useLang();
@@ -125,7 +126,7 @@ export function PinLogin() {
         </div>
 
         <div
-          className={`flex items-center justify-center gap-4 ${shake ? 'anim-pin-shake' : ''}`}
+          className={`flex items-center justify-center gap-3 ${shake ? 'anim-pin-shake' : ''}`}
           role="img"
           aria-label={`${t.pinEntry}: ${pin.length}/${PIN_LEN}`}
         >
