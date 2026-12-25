@@ -3,11 +3,10 @@
 export type Localized = { en: string; bm: string };
 
 export type TimelineItem = {
-  /** 24h time in Malaysia time, e.g. "10:00" */
+  /** 24h time in Malaysia time, e.g. "13:15". The item is LIVE from start until end. */
   start: string;
   end: string;
   title: Localized;
-  place: Localized;
 };
 
 export const wedding = {
@@ -27,29 +26,23 @@ export const wedding = {
   mapsUrl: 'https://maps.app.goo.gl/K7p9ngBCjR1Pqg6YA',
   wazeUrl: 'https://waze.com/ul?ll=2.2302539,102.3017607&navigate=yes',
 
-  // TODO: placeholder timeline, replace with the real programme.
+  // Programme for the day (tentative). Times are Malaysia time; each item is LIVE until the next one starts.
   timeline: [
-    {
-      start: '10:00',
-      end: '12:30',
-      title: { en: 'Akad Nikah', bm: 'Akad Nikah' },
-      place: { en: 'Main Heritage Hall', bm: 'Dewan Warisan Utama' },
-    },
-    {
-      start: '12:30',
-      end: '14:00',
-      title: { en: 'Majlis Bersanding', bm: 'Majlis Bersanding' },
-      place: { en: 'Courtyard & Buffet Dining', bm: 'Laman & Jamuan Bufet' },
-    },
-    {
-      start: '14:00',
-      end: '16:00',
-      title: { en: 'Cake & Toasts', bm: 'Potong Kek & Ucapan' },
-      place: { en: 'Garden Pavilion', bm: 'Pavilion Taman' },
-    },
+    { start: '11:00', end: '12:00', title: { en: 'Guests arrive', bm: 'Ketibaan tetamu' } },
+    { start: '12:00', end: '12:05', title: { en: 'Bride and groom arrive', bm: 'Ketibaan pengantin' } },
+    { start: '12:05', end: '12:25', title: { en: 'Bridal procession with selawat', bm: 'Perarakan pengantin diiringi selawat' } },
+    { start: '12:25', end: '12:30', title: { en: 'Doa recitation', bm: 'Bacaan doa' } },
+    { start: '12:30', end: '13:15', title: { en: 'Tepung tawar ceremony', bm: 'Upacara tepung tawar' } },
+    { start: '13:15', end: '13:45', title: { en: 'Makan beradab', bm: 'Makan beradab' } },
+    { start: '13:45', end: '13:50', title: { en: 'Cake cutting', bm: 'Potong kek' } },
+    { start: '13:50', end: '14:10', title: { en: "Photos with the bride's family", bm: 'Fotografi bersama keluarga pengantin perempuan' } },
+    { start: '14:10', end: '14:30', title: { en: 'Photos with guests', bm: 'Fotografi bersama tetamu' } },
+    { start: '14:30', end: '15:30', title: { en: 'Meet the couple', bm: 'Suai kenal pengantin bersama tetamu' } },
+    { start: '15:30', end: '16:00', title: { en: 'Speeches and karaoke', bm: 'Ucapan dan karaoke' } },
+    { start: '16:00', end: '16:30', title: { en: 'Couple photo session', bm: 'Fotografi pengantin' } },
   ] as TimelineItem[],
 
-  // TODO: placeholder number for the "Want this for your wedding?" button.
+  // WhatsApp chat for the "Want this for your wedding?" button.
   whatsappUrl: 'https://wa.me/601165076988',
   /** First message typed in for the guest when the WhatsApp chat opens. */
   whatsappMessage: "Hi! I'd like a gallery like this for my event.",
