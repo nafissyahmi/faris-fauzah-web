@@ -201,11 +201,11 @@ export type Dict = typeof en;
 
 const bm: Dict = {
   navWall: 'Dinding',
-  navDetails: 'Butiran',
+  navDetails: 'Info',
   navQr: 'QR',
   navAdmin: 'Admin',
   navWallLong: 'Dinding Foto',
-  navDetailsLong: 'Butiran Majlis',
+  navDetailsLong: 'Info Majlis',
   navQrLong: 'QR Meja',
   openMenu: 'Buka menu majlis',
   shareShort: 'Kongsi',
@@ -232,7 +232,7 @@ const bm: Dict = {
   tourLangTitle: 'Tukar Bahasa',
   tourLangDesc: 'Tekan EN atau BM bila-bila masa untuk tukar bahasa.',
   tourMenuTitle: 'Menu Majlis',
-  tourMenuDesc: 'Tekan lencana F&F untuk buka menu dan bertukar antara Dinding Foto, Butiran Majlis dan QR Meja. Admin hanya untuk pengantin.',
+  tourMenuDesc: 'Tekan lencana F&F untuk buka menu dan bertukar antara Dinding Foto, Info Majlis dan QR Meja. Admin hanya untuk pengantin.',
   tourFrameTitle: 'Bingkai Foto Anda',
   tourFrameDesc: 'Gambar dan ucapan anda akan dipaparkan di sini.',
   tourCameraTitle: 'Ambil Gambar',
@@ -245,7 +245,7 @@ const bm: Dict = {
   tourShareDesc: 'Tekan di sini untuk tambah gambar dan ucapan untuk pengantin.',
   tourFilterTitle: 'Lihat Ikut Kumpulan',
   tourFilterDesc: 'Lihat gambar daripada kawan, keluarga, saudara atau rakan sekerja.',
-  tourDetailsTitle: 'Butiran Majlis',
+  tourDetailsTitle: 'Info Majlis',
   tourDetailsDesc: 'Lokasi, peta dan aturcara majlis ada di sini.',
 
   heroEyebrow: 'Album Langsung Walimatulurus',
