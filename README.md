@@ -7,7 +7,7 @@ Guests scan a QR code, take or pick photos, add their name and a wish, and the p
 | Page | What it is |
 | --- | --- |
 | `/` | Live photo wall. Shows the "Be the first" screen until the first photo arrives. |
-| `/details` | Venue, map and today's timeline. The status pills (Done, Now, Next) follow Malaysia time. |
+| `/details` | Venue, map and today's timeline. The status pills (Done, LIVE, Next) follow the guest's phone clock in Malaysia time. |
 | `/qr` | The QR code for the tables, with a print button. |
 | `/admin` | Couple Vault: PIN login, then filter, select, delete and ZIP download. |
 
@@ -73,8 +73,6 @@ Open <http://localhost:3000>. To try it from your phone on the same Wi-Fi, open 
 
 1. **Supabase plan.** The free plan includes **1 GB storage and 5 GB bandwidth per month**. Each photo uses about 1.5 MB in total (ZIP copy, wall copy and thumbnail), so 1 GB holds roughly 700 photos, and everyone loading the wall uses bandwidth. The wall shows small resized copies, which helps, but **upgrading to Supabase Pro ($25/month) for the wedding month is strongly recommended**. You can downgrade afterwards. Free projects also pause after a week with no activity.
 2. **Placeholder content (TODO in `src/config/wedding.ts`):**
-   - The **timeline** (10:00 Akad Nikah, 12:30 Majlis Bersanding, 14:00 Cake & Toasts) is a placeholder. Replace it with the real programme.
-   - The **WhatsApp number** on the Details page (`wa.me/60123456789`) is a placeholder.
    - **`NEXT_PUBLIC_SITE_URL`** in `.env.example` (`faris-fauzah.weddingwall.my`) is a placeholder domain.
 3. **Big ZIP downloads.** The ZIP streams from Vercel, and a function can run for at most 5 minutes (the free Hobby plan allows the same). For a very large wedding (several GB), download in batches: select part of the photos and download, then the rest. Or download them straight from Supabase **Storage → wedding-photos**.
 4. **iPhone HEIC photos.** Most iPhones convert to JPEG when uploading through a browser. If a browser can't read a HEIC photo, the original is still saved and included in the ZIP, but it may not show on the wall in some Android/Chrome browsers.
