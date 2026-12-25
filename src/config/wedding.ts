@@ -50,7 +50,9 @@ export const wedding = {
   ] as TimelineItem[],
 
   // TODO: placeholder number for the "Want this for your wedding?" button.
-  whatsappUrl: 'https://wa.me/60123456789',
+  whatsappUrl: 'https://wa.me/601165076988',
+  /** First message typed in for the guest when the WhatsApp chat opens. */
+  whatsappMessage: "Hi! I'd like a gallery like this for my event.",
 };
 
 /** Built-in "Posted From" groups. Custom groups are stored as typed. */
