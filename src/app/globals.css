@@ -15,6 +15,8 @@ html {
 /* Floating bottom nav sits above the iPhone home bar; pages leave room for it. */
 .bottom-safe { bottom: 16px; bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
 .pb-nav { padding-bottom: 112px; padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+/* Room for the bottom bar plus the redirect notice above it. */
+.pb-nav-toast { padding-bottom: 168px; padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
 .bottom-nav-clear { bottom: 96px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
 /* <dialog> fallback for browsers without showModal(). */

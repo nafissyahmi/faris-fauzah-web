@@ -130,6 +130,8 @@ const en = {
   // Success
   shared: 'Shared.',
   sharedBody: 'Your moment is now part of the live wedding album.',
+  redirectingIn: (s: number) => `Taking you to the wall in ${s} second${s === 1 ? '' : 's'}…`,
+  goNow: 'Go now',
 
   // Details
   walimatulurus: 'Walimatulurus',
@@ -314,6 +316,8 @@ const bm: Dict = {
 
   shared: 'Dikongsi.',
   sharedBody: 'Momen anda kini sebahagian daripada album perkahwinan langsung.',
+  redirectingIn: (s) => `Anda akan dibawa ke galeri dalam ${s} saat…`,
+  goNow: 'Pergi',
 
   walimatulurus: 'Walimatulurus',
   detailsLine: (date, time, venue) => `${date} • ${time} di ${venue}.`,
