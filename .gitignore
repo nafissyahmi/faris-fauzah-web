@@ -161,3 +161,11 @@ vite.config.ts.timestamp-*
 venv/
 __pycache__/
 *.pyc
+# Next.js
+.next/
+out/
+next-env.d.ts
+.vercel
+.env*.local
+.env
+!.env.example
