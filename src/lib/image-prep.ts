@@ -5,7 +5,7 @@ export type Aspect = 'portrait' | 'square';
 export type PreparedPhoto = {
   key: string;
   file: File;
-  /** What is saved for the ZIP: a 2560px high quality JPEG of the whole photo, or the untouched file when that is smaller or unreadable. */
+  /** What is saved for the ZIP: a 2048px good quality JPEG of the whole photo, or the untouched file when that is smaller or unreadable. */
   original: Blob;
   originalType: string;
   ext: string;
@@ -20,7 +20,7 @@ export type PreparedPhoto = {
 const THUMB_EDGE = 640;
 const DISPLAY_EDGE = 1600;
 // Kept copy for the ZIP: about 1 MB, so the free 1 GB of storage holds roughly 700 to 800 photos.
-const KEEP_EDGE = 2560;
+const KEEP_EDGE = 2048;
 
 const MIME_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -82,7 +82,7 @@ function render(src: Source, aspect: Aspect | null, maxEdge: number, quality: nu
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality));
 }
 
-/** Builds the wall copies and the 2560px copy kept for the ZIP. */
+/** Builds the wall copies and the 2048px copy kept for the ZIP. */
 export async function preparePhoto(file: File, aspect: Aspect, key: string): Promise<PreparedPhoto> {
   const base: PreparedPhoto = {
     key, file, original: file, originalType: file.type || 'image/jpeg', ext: extFor(file),
@@ -94,7 +94,8 @@ export async function preparePhoto(file: File, aspect: Aspect, key: string): Pro
     const thumb = await render(src, aspect, THUMB_EDGE, 0.82);
     const display = await render(src, aspect, DISPLAY_EDGE, 0.86);
     if (!thumb || !display) return base;
-    const keep = await render(src, null, KEEP_EDGE, 0.9);
+    // 2048px at 85% is about half the size of 2560px at 90%, and still prints sharply up to about A5.
+    const keep = await render(src, null, KEEP_EDGE, 0.85);
     const smaller = keep && keep.size < file.size;
     return {
       ...base,
