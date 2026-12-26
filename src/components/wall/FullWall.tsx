@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { standardTags, wedding } from '@/config/wedding';
+import { limits, standardTags, wedding } from '@/config/wedding';
 import { relativeTime, tagLabel, useLang } from '@/lib/i18n';
 import type { WallPost, WallStats } from '@/lib/types';
 import { Backdrop } from '../Backdrop';
@@ -20,13 +20,15 @@ type Props = {
   freshIds: Set<string>;
   hasMore: boolean;
   loadingMore: boolean;
+  loadMoreFailed: boolean;
+  offline: boolean;
   onLoadMore: () => void;
   onToggleLike: (post: WallPost) => void;
 };
 
 const WISH_EVERY = 6;
 
-export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, onLoadMore, onToggleLike }: Props) {
+export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, loadMoreFailed, offline, onLoadMore, onToggleLike }: Props) {
   const { t, lang } = useLang();
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState<{ id: string; index: number } | null>(null);
@@ -50,11 +52,11 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, onLoadM
   // Infinite scroll.
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !hasMore) return;
+    if (!el || !hasMore || loadMoreFailed) return;
     const io = new IntersectionObserver((entries) => entries[0].isIntersecting && onLoadMore(), { rootMargin: '600px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, onLoadMore]);
+  }, [hasMore, loadMoreFailed, onLoadMore]);
 
   const steps: TourStep[] = useMemo(
     () => [
@@ -111,11 +113,24 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, onLoadM
       </header>
 
       <main className="relative z-10 px-4 pt-3 space-y-4">
+        {offline && (
+          <p role="status" className="flex items-center justify-center gap-1.5 rounded-full bg-surface/95 border border-outline px-3 py-1.5 font-label text-label-sm font-bold text-secondary shadow-sm">
+            <Icon name="wifi_off" className="text-[16px]" />
+            {t.wallReconnecting}
+          </p>
+        )}
+        {stats.photoCount >= limits.galleryMaxPhotos && (
+          <p role="status" className="flex items-center justify-center gap-1.5 rounded-lg bg-matcha-mist border border-outline-burgundy px-3 py-2 text-center font-label text-label-sm font-bold text-on-matcha-mist">
+            <Icon name="photo_library" className="text-[16px] shrink-0" />
+            {t.fullBanner}
+          </p>
+        )}
         {/* Hero */}
         <section className="relative rounded-xl overflow-hidden border border-outline-burgundy shadow-sm bg-secondary">
           {hero && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={hero.photos[0].displayUrl} alt={hero.guestName} className="w-full h-60 object-cover" />
+            // The small copy: this picture changes with every new post, and every open phone downloads it again.
+            <img src={hero.photos[0].thumbUrl} alt={hero.guestName} className="w-full h-60 object-cover" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-secondary via-secondary/80 to-transparent" />
           <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center gap-2">
@@ -191,7 +206,20 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, onLoadM
 
         {hasMore && (
           <div ref={sentinel} className="py-md text-center font-label text-label-sm text-muted">
-            {loadingMore ? t.loadingMore : ' '}
+            {loadMoreFailed ? (
+              <button
+                type="button"
+                onClick={onLoadMore}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border border-outline bg-surface text-secondary font-bold shadow-sm"
+              >
+                <Icon name="refresh" className="text-[18px]" />
+                {t.loadMoreFailed}
+              </button>
+            ) : loadingMore ? (
+              t.loadingMore
+            ) : (
+              ' '
+            )}
           </div>
         )}
       </main>

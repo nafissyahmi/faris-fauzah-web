@@ -10,7 +10,7 @@ export default async function WallPage() {
     initial = await getWallPage();
   } catch (e) {
     console.error('wall load failed', e);
-    initial = { posts: [], nextCursor: null, stats: { photoCount: 0, postCount: 0, lastPostAt: null, recentThumbs: [] }, configured: true };
+    initial = { posts: [], nextCursor: null, stats: { photoCount: 0, postCount: 0, lastPostAt: null, recentThumbs: [] }, configured: true, failed: true };
   }
   return <WallClient initial={initial} />;
 }

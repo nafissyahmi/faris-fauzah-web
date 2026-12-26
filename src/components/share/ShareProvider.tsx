@@ -4,8 +4,10 @@ import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { limits } from '@/config/wedding';
 import { preparePhoto, type Aspect, type PreparedPhoto } from '@/lib/image-prep';
+import { backoff, fetchRetry, fetchWithTimeout, uploadSigned, type UploadOutcome } from '@/lib/net';
 import { browserDb, BUCKET } from '@/lib/supabase-browser';
-import { ShareLimitDialog } from './ShareLimitDialog';
+import { supabaseUrl } from '@/lib/supabase-url';
+import { GalleryFullDialog } from './GalleryFullDialog';
 import { UploadSheet } from './UploadSheet';
 import { UploadProgress } from './UploadProgress';
 import { UploadSuccess } from './UploadSuccess';
@@ -19,6 +21,8 @@ export type ShareItem = {
   prepared: PreparedPhoto | null;
   status: ItemStatus;
   progress: number;
+  /** Shown under the bar while a weak signal is being retried. */
+  note?: 'retrying' | 'offline';
 };
 
 export type ShareResult = { name: string; wish: string; tag: string; previews: string[] };
@@ -26,22 +30,15 @@ export type ShareResult = { name: string; wish: string; tag: string; previews: s
 type ShareCtx = {
   openPicker: () => void;
   openCamera: () => void;
+  /** The wall reports the latest photo count so the share buttons know when the gallery is full. */
+  notePhotoCount: (n: number) => void;
 };
 
-const Ctx = createContext<ShareCtx>({ openPicker: () => {}, openCamera: () => {} });
+const Ctx = createContext<ShareCtx>({ openPicker: () => {}, openCamera: () => {}, notePhotoCount: () => {} });
 export const useShare = () => useContext(Ctx);
 
 const NAME_KEY = 'wedding_wall_name';
-const SHARED_KEY = 'wedding_wall_shared_photos';
 
-/** Photos this phone has already shared (kept in the browser on the phone). */
-function sharedCount(): number {
-  try {
-    return Math.max(0, Number(localStorage.getItem(SHARED_KEY)) || 0);
-  } catch {
-    return 0;
-  }
-}
 
 type SignedFile = { path: string; token: string };
 type SignResponse = { postId: string; uploads: { original: SignedFile; display: SignedFile | null; thumb: SignedFile | null }[] };
@@ -61,11 +58,30 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
   const [result, setResult] = useState<ShareResult | null>(null);
-  const [limitOpen, setLimitOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
+  const galleryFull = useRef(false);
+  const notePhotoCount = useCallback((n: number) => {
+    galleryFull.current = n >= limits.galleryMaxPhotos;
+  }, []);
+
+  // Pages without the wall (Info, QR) still need to know whether the gallery is full.
+  useEffect(() => {
+    const check = () =>
+      void fetchWithTimeout('/api/uploads', { cache: 'no-store' }, 10000)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { photoCount?: number } | null) => typeof d?.photoCount === 'number' && notePhotoCount(d.photoCount))
+        .catch(() => {});
+    check();
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [notePhotoCount]);
   const cancelled = useRef(false);
   const itemsRef = useRef<ShareItem[]>([]);
   itemsRef.current = items;
   const aspectRef = useRef<Aspect>('portrait');
+  // What has already reached storage, so "Try again" continues instead of starting over.
+  const resume = useRef<{ sig: string; at: number; signed: SignResponse; done: Set<string> } | null>(null);
 
   useEffect(() => {
     try {
@@ -108,10 +124,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     (files: FileList | null) => {
       if (!files || !files.length) return;
       const incoming = Array.from(files).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
-      const room = Math.min(
-        limits.photosPerPost - itemsRef.current.length,
-        limits.photosPerPhone - sharedCount() - itemsRef.current.length,
-      );
+      const room = limits.photosPerPost - itemsRef.current.length;
       const added: ShareItem[] = incoming.slice(0, Math.max(0, room)).map((file) => ({
         key: `p${++keySeq}`,
         file,
@@ -127,10 +140,9 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     [prepare],
   );
 
-  // Once this phone has shared its photo, the camera and gallery buttons show a thank you note instead.
-  const canShare = () => sharedCount() < limits.photosPerPhone;
-  const openPicker = useCallback(() => (canShare() ? galleryRef.current?.click() : setLimitOpen(true)), []);
-  const openCamera = useCallback(() => (canShare() ? cameraRef.current?.click() : setLimitOpen(true)), []);
+  // Once the gallery is full, the camera, gallery and + buttons explain that instead of opening the picker.
+  const openPicker = useCallback(() => (galleryFull.current ? setFullOpen(true) : galleryRef.current?.click()), []);
+  const openCamera = useCallback(() => (galleryFull.current ? setFullOpen(true) : cameraRef.current?.click()), []);
 
   const removeItem = useCallback((key: string) => {
     setItems((cur) => {
@@ -156,6 +168,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     });
     setWish('');
     setResult(null);
+    resume.current = null;
     setStage('idle');
   }, []);
 
@@ -175,101 +188,139 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     if (!list.length || !list.every((i) => i.prepared)) return;
     cancelled.current = false;
     setStage('uploading');
-    setItems((cur) => cur.map((i) => ({ ...i, status: 'queued', progress: 0 })));
+    setItems((cur) => cur.map((i) => ({ ...i, status: 'queued', progress: 0, note: undefined })));
     try {
       localStorage.setItem(NAME_KEY, name.trim());
     } catch {}
 
+    const baseUrl = supabaseUrl();
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    // Upload links last 2 hours; start fresh well before that, or when the photos or frame changed.
+    const sig = `${aspectRef.current}|${list.map((i) => i.key).join(',')}`;
+    if (resume.current && (resume.current.sig !== sig || Date.now() - resume.current.at > 90 * 60000)) resume.current = null;
+
     try {
-      if (!supa) throw new Error('not_configured');
+      if (!supa || !baseUrl || !anonKey) throw new Error('not_configured');
       const photosMeta = list.map((i) => ({ ext: i.prepared!.ext, derived: Boolean(i.prepared!.thumb && i.prepared!.display) }));
-      const signRes = await fetch('/api/uploads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photos: photosMeta }),
-      });
-      if (!signRes.ok) throw new Error('sign_failed');
-      const signed = (await signRes.json()) as SignResponse;
 
-      let succeeded = 0;
-      for (let idx = 0; idx < list.length; idx++) {
-        if (cancelled.current) return;
-        const item = list[idx];
-        const p = item.prepared!;
-        const slot = signed.uploads[idx];
-        const parts: { file: SignedFile; blob: Blob; type: string }[] = [];
-        if (slot.thumb && p.thumb) parts.push({ file: slot.thumb, blob: p.thumb, type: 'image/jpeg' });
-        if (slot.display && p.display) parts.push({ file: slot.display, blob: p.display, type: 'image/jpeg' });
-        parts.push({ file: slot.original, blob: p.original, type: p.originalType });
-        const total = parts.reduce((s, x) => s + x.blob.size, 0) || 1;
-        let sent = 0;
-        update(item.key, { status: 'uploading', progress: 0.04 });
-
-        let ok = true;
-        for (const part of parts) {
-          if (cancelled.current) return;
-          let attempt = 0;
-          let done = false;
-          while (!done && attempt < 3) {
-            attempt++;
-            const { error } = await supa.storage
-              .from(BUCKET)
-              .uploadToSignedUrl(part.file.path, part.file.token, part.blob, { contentType: part.type });
-            done = !error || /exists|duplicate/i.test(error.message);
-            if (!done && attempt < 3) await new Promise((r) => setTimeout(r, 800 * attempt));
+      for (let round = 0; round < 2; round++) {
+        if (!resume.current) {
+          const signRes = await fetchRetry('/api/uploads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photos: photosMeta }),
+          });
+          if (signRes.status === 409) {
+            // The gallery filled up while this guest was choosing photos.
+            galleryFull.current = true;
+            reset();
+            setFullOpen(true);
+            return;
           }
-          if (!done) {
-            ok = false;
-            break;
-          }
-          sent += part.blob.size;
-          update(item.key, { progress: Math.max(0.04, sent / total) });
+          if (!signRes.ok) throw new Error('sign_failed');
+          resume.current = { sig, at: Date.now(), signed: (await signRes.json()) as SignResponse, done: new Set() };
         }
-        update(item.key, { status: ok ? 'done' : 'failed', progress: ok ? 1 : 0 });
-        if (ok) succeeded++;
-      }
-      if (cancelled.current) return;
-      if (!succeeded) throw new Error('all_failed');
+        const state = resume.current;
 
-      const postRes = await fetch('/api/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postId: signed.postId,
+        let expired = false;
+        let succeeded = 0;
+        for (let idx = 0; idx < list.length && !expired; idx++) {
+          if (cancelled.current) return;
+          const item = list[idx];
+          const p = item.prepared!;
+          const slot = state.signed.uploads[idx];
+          const parts: { file: SignedFile; blob: Blob }[] = [];
+          if (slot.thumb && p.thumb) parts.push({ file: slot.thumb, blob: p.thumb });
+          if (slot.display && p.display) parts.push({ file: slot.display, blob: p.display });
+          parts.push({ file: slot.original, blob: p.original });
+          const total = parts.reduce((sum, x) => sum + x.blob.size, 0) || 1;
+          let sent = parts.filter((x) => state.done.has(x.file.path)).reduce((sum, x) => sum + x.blob.size, 0);
+          update(item.key, { status: 'uploading', progress: Math.max(0.02, sent / total), note: undefined });
+
+          let ok = true;
+          for (const part of parts) {
+            if (state.done.has(part.file.path)) continue;
+            let outcome: UploadOutcome = 'failed';
+            for (let attempt = 1; attempt <= 6; attempt++) {
+              if (cancelled.current) return;
+              outcome = await uploadSigned({
+                baseUrl,
+                anonKey,
+                bucket: BUCKET,
+                path: part.file.path,
+                token: part.file.token,
+                blob: part.blob,
+                onProgress: (loaded) => update(item.key, { progress: Math.max(0.02, Math.min(0.99, (sent + loaded) / total)), note: undefined }),
+              });
+              if (outcome !== 'failed') break;
+              if (attempt < 6) {
+                update(item.key, { note: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'retrying' });
+                await backoff(attempt);
+              }
+            }
+            if (outcome === 'expired') {
+              expired = true;
+              break;
+            }
+            if (outcome === 'failed') {
+              ok = false;
+              break;
+            }
+            state.done.add(part.file.path);
+            sent += part.blob.size;
+            update(item.key, { progress: Math.max(0.02, Math.min(0.99, sent / total)), note: undefined });
+          }
+          if (expired) break;
+          update(item.key, { status: ok ? 'done' : 'failed', progress: ok ? 1 : 0, note: undefined });
+          if (ok) succeeded++;
+        }
+        if (cancelled.current) return;
+        if (expired) {
+          resume.current = null;
+          continue;
+        }
+        if (succeeded < list.length) throw new Error('upload_failed');
+
+        const postRes = await fetchRetry('/api/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            postId: state.signed.postId,
+            name: name.trim(),
+            wish: wish.trim(),
+            tag,
+            photos: list.map((i) => ({
+              ext: i.prepared!.ext,
+              derived: Boolean(i.prepared!.thumb && i.prepared!.display),
+              width: i.prepared!.width,
+              height: i.prepared!.height,
+              sizeBytes: i.prepared!.original.size,
+              contentType: i.prepared!.originalType,
+            })),
+          }),
+        });
+        if (!postRes.ok) throw new Error('save_failed');
+        resume.current = null;
+
+        setResult({
           name: name.trim(),
           wish: wish.trim(),
           tag,
-          photos: list.map((i) => ({
-            ext: i.prepared!.ext,
-            derived: Boolean(i.prepared!.thumb && i.prepared!.display),
-            width: i.prepared!.width,
-            height: i.prepared!.height,
-            sizeBytes: i.prepared!.original.size,
-            contentType: i.prepared!.originalType,
-          })),
-        }),
-      });
-      if (!postRes.ok) throw new Error('save_failed');
-      try {
-        localStorage.setItem(SHARED_KEY, String(sharedCount() + succeeded));
-      } catch {}
-
-      setResult({
-        name: name.trim(),
-        wish: wish.trim(),
-        tag,
-        previews: list
-          .filter((i) => i.prepared?.previewUrl)
-          .slice(0, 3)
-          .map((i) => i.prepared!.previewUrl!),
-      });
-      setStage('success');
-      window.dispatchEvent(new Event('wedding:photo-uploaded'));
+          previews: list
+            .filter((i) => i.prepared?.previewUrl)
+            .slice(0, 3)
+            .map((i) => i.prepared!.previewUrl!),
+        });
+        setStage('success');
+        window.dispatchEvent(new Event('wedding:photo-uploaded'));
+        return;
+      }
+      throw new Error('links_expired');
     } catch (e) {
       console.error('share failed', e);
       if (!cancelled.current) setStage('error');
     }
-  }, [items, name, wish, tag]);
+  }, [items, name, wish, tag, reset]);
 
   const cancelUpload = useCallback(() => {
     cancelled.current = true;
@@ -277,7 +328,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     setStage('sheet');
   }, []);
 
-  const ctx = useMemo(() => ({ openPicker, openCamera }), [openPicker, openCamera]);
+  const ctx = useMemo(() => ({ openPicker, openCamera, notePhotoCount }), [openPicker, openCamera, notePhotoCount]);
 
   return (
     <Ctx.Provider value={ctx}>
@@ -321,7 +372,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
         />
       )}
       {stage === 'success' && result && <UploadSuccess result={result} onDone={reset} />}
-      {limitOpen && <ShareLimitDialog onClose={() => setLimitOpen(false)} />}
+      {fullOpen && <GalleryFullDialog onClose={() => setFullOpen(false)} />}
     </Ctx.Provider>
   );
 }

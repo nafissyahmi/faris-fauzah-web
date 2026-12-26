@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deviceId } from '@/lib/device';
+import { fetchWithTimeout } from '@/lib/net';
 import { browserDb } from '@/lib/supabase-browser';
+import { useShare } from '../share/ShareProvider';
 import type { WallPage, WallPost, WallStats } from '@/lib/types';
 import { EmptyWall } from './EmptyWall';
 import { FullWall } from './FullWall';
+import { WallUnavailable } from './WallUnavailable';
 
 async function fetchPage(cursor?: string | null): Promise<WallPage> {
   const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-  const res = await fetch(`/api/posts${qs}`, { headers: { 'x-device-id': deviceId() }, cache: 'no-store' });
+  const res = await fetchWithTimeout(`/api/posts${qs}`, { headers: { 'x-device-id': deviceId() }, cache: 'no-store' }, 15000);
   if (!res.ok) throw new Error('load_failed');
   return res.json();
 }
@@ -20,11 +23,18 @@ export function WallClient({ initial }: { initial: WallPage }) {
   const [cursor, setCursor] = useState<string | null>(initial.nextCursor);
   const [loadingMore, setLoadingMore] = useState(false);
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
+  // Weak venue internet: remember whether the last load failed, and whether the wall ever loaded.
+  const [offline, setOffline] = useState(Boolean(initial.failed));
+  const [everLoaded, setEverLoaded] = useState(!initial.failed);
+  const [retrying, setRetrying] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  const { notePhotoCount } = useShare();
+  useEffect(() => notePhotoCount(stats.photoCount), [stats.photoCount, notePhotoCount]);
   const postsRef = useRef(posts);
   postsRef.current = posts;
 
   /** Re-load the newest page and merge it with older pages already on screen. */
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     try {
       const page = await fetchPage();
       const known = new Set(postsRef.current.map((p) => p.id));
@@ -35,8 +45,42 @@ export function WallClient({ initial }: { initial: WallPage }) {
       setStats(page.stats);
       if (!older.length) setCursor(page.nextCursor);
       if (added.length && known.size) setFreshIds(new Set(added));
-    } catch {}
+      setOffline(false);
+      setEverLoaded(true);
+      setLoadMoreFailed(false);
+      return true;
+    } catch {
+      // Keep showing what is already on screen.
+      setOffline(true);
+      return false;
+    }
   }, []);
+
+  // While offline, try again sooner than the 30 second check: 5s, 10s, 20s, then every 30s.
+  useEffect(() => {
+    if (!offline) return;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      timer = setTimeout(async () => {
+        attempt++;
+        if (!(await refresh())) next();
+      }, Math.min(30000, 5000 * 2 ** attempt));
+    };
+    next();
+    const onOnline = () => void refresh();
+    window.addEventListener('online', onOnline);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [offline, refresh]);
+
+  const retryNow = useCallback(async () => {
+    setRetrying(true);
+    await refresh();
+    setRetrying(false);
+  }, [refresh]);
 
   // Liked state depends on this phone's id, which the server can't know on first render.
   useEffect(() => {
@@ -89,6 +133,7 @@ export function WallClient({ initial }: { initial: WallPage }) {
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
+    setLoadMoreFailed(false);
     try {
       const page = await fetchPage(cursor);
       setPosts((cur) => {
@@ -97,6 +142,8 @@ export function WallClient({ initial }: { initial: WallPage }) {
       });
       setCursor(page.nextCursor);
     } catch {
+      // Stop the automatic loading until the guest taps to retry, so a dead connection isn't hammered.
+      setLoadMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
@@ -119,7 +166,7 @@ export function WallClient({ initial }: { initial: WallPage }) {
     }
   }, []);
 
-  if (!posts.length) return <EmptyWall />;
+  if (!posts.length) return everLoaded ? <EmptyWall /> : <WallUnavailable retrying={retrying} onRetry={retryNow} />;
   return (
     <FullWall
       posts={posts}
@@ -127,6 +174,8 @@ export function WallClient({ initial }: { initial: WallPage }) {
       freshIds={freshIds}
       hasMore={Boolean(cursor)}
       loadingMore={loadingMore}
+      loadMoreFailed={loadMoreFailed}
+      offline={offline}
       onLoadMore={loadMore}
       onToggleLike={toggleLike}
     />

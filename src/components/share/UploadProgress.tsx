@@ -91,6 +91,12 @@ export function UploadProgress({ items, name, failed, onCancel, onRetry, onClose
                         <div className="h-full rounded-full bg-secondary transition-[width] duration-500" style={{ width: `${pct}%` }} />
                         <div className="absolute inset-y-0 left-0 w-1/3 bg-white/40 anim-queue-sweep" />
                       </div>
+                      {it.note && (
+                        <p className="font-label text-label-sm text-muted flex items-center gap-1">
+                          <Icon name="schedule" className="text-[14px]" />
+                          {it.note === 'offline' ? t.uploadWaitingSignal : t.uploadRetrying}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
