@@ -59,9 +59,13 @@ export const tagLabels: Record<(typeof standardTags)[number], Localized> = {
 };
 
 export const limits = {
-  photosPerPost: 1,
-  /** Photos one phone can share in total. Remembered on the phone itself. */
-  photosPerPhone: 1,
+  photosPerPost: 10,
+  /**
+   * Most photos the whole gallery accepts. Once reached, guests can still view the wall but not add photos.
+   * 250 keeps the Supabase free plan (1 GB) safe even for big 48MP iPhone photos (about 4 MB each).
+   * On Supabase Pro (100 GB) this can go up to about 20000.
+   */
+  galleryMaxPhotos: 250,
   /** Digits in the Couple Vault PIN. ADMIN_PIN in Vercel must have exactly this many digits. */
   adminPinLength: 8,
   nameMax: 60,

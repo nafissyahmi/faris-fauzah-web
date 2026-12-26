@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { limits } from '@/config/wedding';
 import { useLang } from '@/lib/i18n';
 import { Icon } from '../Icon';
 
-/** Shown instead of the photo picker once this phone has shared its photo. */
-export function ShareLimitDialog({ onClose }: { onClose: () => void }) {
+/** Shown instead of the photo picker once the gallery has reached its photo limit. */
+export function GalleryFullDialog({ onClose }: { onClose: () => void }) {
   const { t } = useLang();
   const okRef = useRef<HTMLButtonElement>(null);
 
@@ -27,20 +26,20 @@ export function ShareLimitDialog({ onClose }: { onClose: () => void }) {
       <section
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="share-limit-title"
-        aria-describedby="share-limit-body"
+        aria-labelledby="gallery-full-title"
+        aria-describedby="gallery-full-body"
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[350px] rounded-xl bg-surface text-on-surface border border-outline shadow-2xl p-5 space-y-4 text-center"
       >
         <span className="mx-auto w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-sm">
-          <Icon name="favorite" className="text-[24px]" />
+          <Icon name="photo_library" className="text-[24px]" />
         </span>
         <div className="space-y-1.5">
-          <h2 id="share-limit-title" className="font-headline text-headline-sm text-on-surface">
-            {t.limitTitle}
+          <h2 id="gallery-full-title" className="font-headline text-headline-sm text-on-surface">
+            {t.fullTitle}
           </h2>
-          <p id="share-limit-body" className="font-body text-body-md text-muted">
-            {t.limitBody(limits.photosPerPhone)}
+          <p id="gallery-full-body" className="font-body text-body-md text-muted">
+            {t.fullBody}
           </p>
         </div>
         <button
