@@ -62,10 +62,10 @@ export const limits = {
   photosPerPost: 10,
   /**
    * Most photos the whole gallery accepts. Once reached, guests can still view the wall but not add photos.
-   * 250 keeps the Supabase free plan (1 GB) safe even for big 48MP iPhone photos (about 4 MB each).
+   * 350 keeps the Supabase free plan (1 GB) safe even for big 48MP iPhone photos (about 2.7 MB each).
    * On Supabase Pro (100 GB) this can go up to about 20000.
    */
-  galleryMaxPhotos: 250,
+  galleryMaxPhotos: 350,
   /** Digits in the Couple Vault PIN. ADMIN_PIN in Vercel must have exactly this many digits. */
   adminPinLength: 8,
   nameMax: 60,
