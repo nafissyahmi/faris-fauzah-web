@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { limits } from '@/config/wedding';
 import { preparePhoto, type Aspect, type PreparedPhoto } from '@/lib/image-prep';
 import { browserDb, BUCKET } from '@/lib/supabase-browser';
+import { ShareLimitDialog } from './ShareLimitDialog';
 import { UploadSheet } from './UploadSheet';
 import { UploadProgress } from './UploadProgress';
 import { UploadSuccess } from './UploadSuccess';
@@ -31,6 +32,16 @@ const Ctx = createContext<ShareCtx>({ openPicker: () => {}, openCamera: () => {}
 export const useShare = () => useContext(Ctx);
 
 const NAME_KEY = 'wedding_wall_name';
+const SHARED_KEY = 'wedding_wall_shared_photos';
+
+/** Photos this phone has already shared (kept in the browser on the phone). */
+function sharedCount(): number {
+  try {
+    return Math.max(0, Number(localStorage.getItem(SHARED_KEY)) || 0);
+  } catch {
+    return 0;
+  }
+}
 
 type SignedFile = { path: string; token: string };
 type SignResponse = { postId: string; uploads: { original: SignedFile; display: SignedFile | null; thumb: SignedFile | null }[] };
@@ -50,6 +61,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
   const [result, setResult] = useState<ShareResult | null>(null);
+  const [limitOpen, setLimitOpen] = useState(false);
   const cancelled = useRef(false);
   const itemsRef = useRef<ShareItem[]>([]);
   itemsRef.current = items;
@@ -96,7 +108,10 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     (files: FileList | null) => {
       if (!files || !files.length) return;
       const incoming = Array.from(files).filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
-      const room = limits.photosPerPost - itemsRef.current.length;
+      const room = Math.min(
+        limits.photosPerPost - itemsRef.current.length,
+        limits.photosPerPhone - sharedCount() - itemsRef.current.length,
+      );
       const added: ShareItem[] = incoming.slice(0, Math.max(0, room)).map((file) => ({
         key: `p${++keySeq}`,
         file,
@@ -112,8 +127,10 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     [prepare],
   );
 
-  const openPicker = useCallback(() => galleryRef.current?.click(), []);
-  const openCamera = useCallback(() => cameraRef.current?.click(), []);
+  // Once this phone has shared its photo, the camera and gallery buttons show a thank you note instead.
+  const canShare = () => sharedCount() < limits.photosPerPhone;
+  const openPicker = useCallback(() => (canShare() ? galleryRef.current?.click() : setLimitOpen(true)), []);
+  const openCamera = useCallback(() => (canShare() ? cameraRef.current?.click() : setLimitOpen(true)), []);
 
   const removeItem = useCallback((key: string) => {
     setItems((cur) => {
@@ -233,6 +250,9 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
         }),
       });
       if (!postRes.ok) throw new Error('save_failed');
+      try {
+        localStorage.setItem(SHARED_KEY, String(sharedCount() + succeeded));
+      } catch {}
 
       setResult({
         name: name.trim(),
@@ -263,7 +283,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={ctx}>
       {children}
 
-      <input ref={galleryRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+      <input ref={galleryRef} type="file" accept="image/*" multiple={limits.photosPerPost > 1} className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
@@ -301,6 +321,7 @@ export function ShareProvider({ children }: { children: React.ReactNode }) {
         />
       )}
       {stage === 'success' && result && <UploadSuccess result={result} onDone={reset} />}
+      {limitOpen && <ShareLimitDialog onClose={() => setLimitOpen(false)} />}
     </Ctx.Provider>
   );
 }

@@ -59,7 +59,9 @@ export const tagLabels: Record<(typeof standardTags)[number], Localized> = {
 };
 
 export const limits = {
-  photosPerPost: 10,
+  photosPerPost: 1,
+  /** Photos one phone can share in total. Remembered on the phone itself. */
+  photosPerPhone: 1,
   /** Digits in the Couple Vault PIN. ADMIN_PIN in Vercel must have exactly this many digits. */
   adminPinLength: 8,
   nameMax: 60,
