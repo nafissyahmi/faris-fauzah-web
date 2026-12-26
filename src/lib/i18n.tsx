@@ -50,7 +50,7 @@ const en = {
   tourPrivacyTitle: 'Wedding Privacy',
   tourPrivacyDesc: 'Everyone at the wedding can see shared photos on the wall.',
   tourShareTitle: 'Share a Moment',
-  tourShareDesc: 'Tap the + button to add your photos and a wish. You can take a new photo or choose from your gallery.',
+  tourShareDesc: 'Tap the + button to add your photo and a wish. You can take a new photo or choose from your gallery.',
   tourFilterTitle: 'Browse by Group',
   tourFilterDesc: 'See photos from friends, family, relatives or colleagues.',
   tourDetailsTitle: 'Wedding Details',
@@ -112,6 +112,9 @@ const en = {
   cancel: 'Cancel',
   addTag: 'Add Tag',
   closePopup: 'Close pop-up',
+  limitTitle: 'Thank you for sharing!',
+  limitBody: (n: number) => `Each guest can share ${n} ${n === 1 ? 'photo' : 'photos'}, and yours is already on the wall.`,
+  limitOk: 'OK',
 
   // Uploading
   uploadedOf: (done: number, total: number) => `${done} of ${total} uploaded`,
@@ -299,6 +302,9 @@ const bm: Dict = {
   cancel: 'Batal',
   addTag: 'Tambah',
   closePopup: 'Tutup',
+  limitTitle: 'Terima kasih kerana berkongsi!',
+  limitBody: (n) => `Setiap tetamu boleh kongsi ${n} gambar, dan gambar anda sudah ada di galeri.`,
+  limitOk: 'Baik',
 
   uploadedOf: (done, total) => `${done} daripada ${total} dimuat naik`,
   savingToWall: 'Menyimpan ke Galeri',
