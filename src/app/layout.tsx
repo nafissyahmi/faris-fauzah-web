@@ -20,7 +20,7 @@ const ICONS = [
   'add', 'add_circle', 'auto_awesome', 'backspace', 'chat', 'check', 'chevron_left', 'chevron_right', 'close',
   'cloud_done', 'content_copy', 'crop', 'delete', 'error', 'event', 'favorite', 'folder_zip', 'gpp_bad', 'group',
   'help', 'hourglass_top', 'image', 'link', 'lock', 'logout', 'open_in_new', 'photo_library',
-  'qr_code_2', 'refresh', 'schedule', 'send', 'shield_lock', 'visibility',
+  'qr_code_2', 'refresh', 'schedule', 'send', 'shield_lock', 'visibility', 'wifi_off',
 ];
 const ICON_FONT = `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=${ICONS.join(',')}&display=block`;
 

@@ -29,6 +29,8 @@ export type WallPage = {
   nextCursor: string | null;
   stats: WallStats;
   configured: boolean;
+  /** True when the server could not reach the database for this page. */
+  failed?: boolean;
 };
 
 export type AdminPhoto = {
