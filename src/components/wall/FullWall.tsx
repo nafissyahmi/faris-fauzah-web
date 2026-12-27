@@ -143,7 +143,6 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, loadMor
           <div className="absolute bottom-4 left-4 right-4 text-on-secondary">
             <p className="font-label text-label-sm uppercase tracking-widest text-matcha-mist font-bold mb-1">{t.heroEyebrow}</p>
             <h1 className="font-headline text-display-lg-mobile font-semibold leading-tight">{wedding.couple}</h1>
-            <p className="text-body-md text-on-secondary/90 mt-1">{t.heroSubtitle}</p>
           </div>
         </section>
 
