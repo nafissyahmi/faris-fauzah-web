@@ -128,18 +128,14 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, loadMor
         {/* Hero */}
         <section className="relative rounded-xl overflow-hidden border border-outline-burgundy shadow-sm bg-secondary">
           {hero && (
-            // eslint-disable-next-line @next/next/no-img-element
             // The small copy: this picture changes with every new post, and every open phone downloads it again.
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={hero.photos[0].thumbUrl} alt={hero.guestName} className="w-full h-60 object-cover" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-secondary via-secondary/80 to-transparent" />
           <div className="absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-center gap-2">
             <span className="px-3 py-1 rounded-full bg-surface/90 backdrop-blur-md text-on-surface font-label text-label-sm font-bold shadow-sm uppercase">
               {wedding.dateShort[lang]} • {wedding.venue}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-matcha-mist/95 text-on-matcha-mist font-label text-label-sm font-bold shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
-              {stats.photoCount} {t.live}
             </span>
           </div>
           <div className="absolute bottom-4 left-4 right-4 text-on-secondary">
