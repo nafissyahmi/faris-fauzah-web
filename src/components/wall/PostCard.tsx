@@ -13,16 +13,11 @@ type Props = {
 
 const chipClass = 'px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-md text-on-surface font-label text-label-sm font-bold shadow-sm';
 
-/** Same on every post: the group tag in the top left corner, the photo count in the top right. */
-function Corners({ tag, n, inset }: { tag: string; n: number; inset: string }) {
-  const { t } = useLang();
+/** Same on every post: the group tag in the top left corner. */
+function Corners({ tag, inset }: { tag: string; inset: string }) {
   return (
-    <div className={`pointer-events-none absolute ${inset} flex items-start justify-between gap-1.5`}>
+    <div className={`pointer-events-none absolute ${inset} flex items-start`}>
       <span className={`min-w-0 truncate ${chipClass} py-1`}>{tag}</span>
-      <span className={`shrink-0 inline-flex items-center gap-1 ${chipClass} py-1`} aria-label={t.photosCount(n)}>
-        <Icon name="photo_library" className="text-[14px]" />
-        <span className="tabular-nums">{n}</span>
-      </span>
     </div>
   );
 }
@@ -95,7 +90,7 @@ export function PostCard({ post, fresh, onOpen, onToggleLike }: Props) {
               )}
             </div>
           </div>
-          <Corners tag={tag} n={n} inset="top-3.5 left-3.5 right-3.5" />
+          <Corners tag={tag} inset="top-3.5 left-3.5 right-3.5" />
         </div>
         <div className="p-3.5 flex items-center justify-between gap-2">
           <Caption post={post} wishLines="full" />
@@ -113,7 +108,7 @@ export function PostCard({ post, fresh, onOpen, onToggleLike }: Props) {
             <Photo post={post} index={0} onOpen={onOpen} className="w-full h-full" />
             <Photo post={post} index={1} onOpen={onOpen} className="w-full h-full" />
           </div>
-          <Corners tag={tag} n={n} inset="top-3.5 left-3.5 right-3.5" />
+          <Corners tag={tag} inset="top-3.5 left-3.5 right-3.5" />
         </div>
         <div className="p-3.5 flex items-center justify-between gap-2">
           <Caption post={post} wishLines="one" />
@@ -127,7 +122,7 @@ export function PostCard({ post, fresh, onOpen, onToggleLike }: Props) {
     <article className={`col-span-1 rounded-lg bg-surface border border-outline overflow-hidden shadow-sm flex flex-col ${anim}`}>
       <div className="relative">
         <Photo post={post} index={0} onOpen={onOpen} className="w-full h-44" />
-        <Corners tag={tag} n={n} inset="top-2.5 left-2.5 right-2.5" />
+        <Corners tag={tag} inset="top-2.5 left-2.5 right-2.5" />
         <Heart post={post} onToggleLike={onToggleLike} className="absolute bottom-2.5 right-2.5 px-2.5 py-1" />
       </div>
       <div className="p-3">
