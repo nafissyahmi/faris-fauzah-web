@@ -65,6 +65,8 @@ export function FullWall({ posts, stats, freshIds, hasMore, loadingMore, loadMor
       { target: 'wall-share-btn', title: t.tourShareTitle, desc: t.tourShareDesc },
       { target: 'filter-pills', title: t.tourFilterTitle, desc: t.tourFilterDesc },
       { target: 'nav-details-btn', title: t.tourDetailsTitle, desc: t.tourDetailsDesc },
+      { target: 'nav-qr-btn', title: t.tourQrTitle, desc: t.tourQrDesc },
+      { target: 'nav-admin-btn', title: t.tourAdminTitle, desc: t.tourAdminDesc },
     ],
     [t],
   );
