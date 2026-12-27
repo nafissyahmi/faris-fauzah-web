@@ -119,7 +119,7 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
             <span>{t.navQr}</span>
           </Link>
         ) : (
-          link('qr', t.navQrLong, qrIcon)
+          link('qr', t.navQrLong, qrIcon, '', 'nav-qr-btn')
         )}
 
         {active === 'admin' ? (
@@ -128,7 +128,7 @@ export function BottomNav({ active, variant = 'light', onNavigate }: { active?: 
             <span>{t.navAdmin}</span>
           </Link>
         ) : (
-          link('admin', t.navAdmin, adminIcon, dark ? '' : 'text-muted hover:text-on-surface')
+          link('admin', t.navAdmin, adminIcon, dark ? '' : 'text-muted hover:text-on-surface', 'nav-admin-btn')
         )}
         </div>
       </nav>

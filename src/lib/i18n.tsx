@@ -55,6 +55,10 @@ const en = {
   tourFilterDesc: 'See photos from friends, family, relatives or colleagues.',
   tourDetailsTitle: 'Wedding Details',
   tourDetailsDesc: 'Find the venue, map and today’s timeline here.',
+  tourQrTitle: 'Table QR',
+  tourQrDesc: 'Show this QR code to other guests so they can scan it and share their photos too.',
+  tourAdminTitle: 'Couple Only',
+  tourAdminDesc: 'A PIN-locked area for Faris & Fauzah to manage and download the photos. Guests don’t need it.',
 
   // Full wall
   heroEyebrow: 'Walimatulurus Live Album',
@@ -75,9 +79,9 @@ const en = {
 
   // Relative time
   justNow: 'just now',
-  minutesAgo: (n: number) => `${n}m ago`,
-  hoursAgo: (n: number) => `${n}h ago`,
-  daysAgo: (n: number) => `${n}d ago`,
+  minutesAgo: (n: number) => `${n} min ago`,
+  hoursAgo: (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'} ago`,
+  daysAgo: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} ago`,
 
   // Upload sheet
   selectedOf: (n: number, max: number) => `${n} of ${max} Selected`,
@@ -255,6 +259,10 @@ const bm: Dict = {
   tourFilterDesc: 'Lihat gambar daripada kawan, keluarga, saudara atau rakan sekerja.',
   tourDetailsTitle: 'Info Majlis',
   tourDetailsDesc: 'Lokasi, peta dan aturcara majlis ada di sini.',
+  tourQrTitle: 'QR Meja',
+  tourQrDesc: 'Tunjukkan kod QR ini kepada tetamu lain supaya mereka boleh imbas dan kongsi gambar juga.',
+  tourAdminTitle: 'Untuk Pengantin Sahaja',
+  tourAdminDesc: 'Ruang berkunci PIN untuk Faris & Fauzah mengurus dan memuat turun gambar. Tetamu tidak perlu guna.',
 
   heroEyebrow: 'Album Langsung Walimatulurus',
   heroSubtitle: 'Setiap senyuman dan doa dirakam bersama secara langsung.',
@@ -273,9 +281,9 @@ const bm: Dict = {
   loadingMore: 'Memuatkan lagi momen…',
 
   justNow: 'sebentar tadi',
-  minutesAgo: (n) => `${n}m lalu`,
-  hoursAgo: (n) => `${n}j lalu`,
-  daysAgo: (n) => `${n}h lalu`,
+  minutesAgo: (n) => `${n} minit lalu`,
+  hoursAgo: (n) => `${n} jam lalu`,
+  daysAgo: (n) => `${n} hari lalu`,
 
   selectedOf: (n, max) => `${n} daripada ${max} Dipilih`,
   sheetTitle: 'Kongsi Momen',
