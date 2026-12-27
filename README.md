@@ -13,6 +13,8 @@ Guests scan a QR code, take or pick photos, add their name and a wish, and the p
 
 All wedding details (names, date, venue, timeline, WhatsApp link) live in **`src/config/wedding.ts`**.
 
+**Selling this to clients?** What you need to know, plus the step by step setup for each client, is in [`docs/NEW_EVENT_SETUP.md`](docs/NEW_EVENT_SETUP.md).
+
 ---
 
 ## 1. Create the Supabase project (about 5 minutes)
