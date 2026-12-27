@@ -59,7 +59,6 @@ const en = {
   // Full wall
   heroEyebrow: 'Walimatulurus Live Album',
   heroSubtitle: 'Every candid smile and doa, captured together in real time.',
-  live: 'LIVE',
   guestsSharing: (n: number) => `${n} ${n === 1 ? 'Guest' : 'Guests'} Sharing`,
   updatedJustNow: 'Updated just now',
   updatedAgo: (s: string) => `Updated ${s}`,
@@ -259,7 +258,6 @@ const bm: Dict = {
 
   heroEyebrow: 'Album Langsung Walimatulurus',
   heroSubtitle: 'Setiap senyuman dan doa dirakam bersama secara langsung.',
-  live: 'LANGSUNG',
   guestsSharing: (n) => `${n} Tetamu Berkongsi`,
   updatedJustNow: 'Dikemas kini sebentar tadi',
   updatedAgo: (s) => `Dikemas kini ${s}`,
